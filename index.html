@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Gynaecologist's Clinic — Menstrual Cycle Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --purple:     #5B2D8E;
+  --violet:     #7B3FB5;
+  --lavender:   #D9C6F0;
+  --pale-lav:   #F3EEF9;
+  --rose:       #C2185B;
+  --rose-light: #FCE4EC;
+  --slate:      #2C3E50;
+  --gray:       #7F8C8D;
+  --white:      #FEFEFE;
+  --cream:      #FDF8FF;
+
+  --phase-pink:   #FCE4EC;
+  --phase-blue:   #E3F2FD;
+  --phase-green:  #E8F5E9;
+  --phase-yellow: #FFF8E1;
+
+  --phase-pink-dk:   #E91E63;
+  --phase-blue-dk:   #1565C0;
+  --phase-green-dk:  #2E7D32;
+  --phase-yellow-dk: #F57F17;
+
+  --shadow-sm: 0 2px 8px rgba(91,45,142,0.12);
+  --shadow-md: 0 6px 24px rgba(91,45,142,0.18);
+  --shadow-lg: 0 16px 48px rgba(91,45,142,0.22);
+
+  --transition: 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: var(--slate);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── BACKGROUNDS ─────────────────────────────────────────── */
+.bg-pattern {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 20%, rgba(217,198,240,0.35) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 85% 75%, rgba(252,228,236,0.3) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 50% 50%, rgba(227,242,253,0.2) 0%, transparent 70%);
+}
+
+/* ── SCREENS ─────────────────────────────────────────────── */
+.screen { display: none; min-height: 100vh; position: relative; z-index: 1; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* ── TITLE SCREEN ────────────────────────────────────────── */
+#screen-title {
+  align-items: center; justify-content: center;
+  padding: 40px 24px; text-align: center;
+}
+.title-card {
+  background: white;
+  border-radius: 32px;
+  padding: 56px 48px 48px;
+  max-width: 600px;
+  width: 100%;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid rgba(217,198,240,0.6);
+  animation: floatIn 0.8s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+@keyframes floatIn {
+  from { opacity: 0; transform: translateY(32px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.clinic-icon {
+  font-size: 72px; line-height: 1; margin-bottom: 20px;
+  animation: pulse 3s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.title-badge {
+  display: inline-block;
+  background: var(--pale-lav);
+  color: var(--violet);
+  font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+  padding: 4px 14px; border-radius: 20px; margin-bottom: 16px;
+  border: 1px solid var(--lavender);
+}
+.title-main {
+  font-family: 'Lora', serif;
+  font-size: clamp(28px, 5vw, 40px);
+  font-weight: 700; color: var(--purple);
+  line-height: 1.2; margin-bottom: 8px;
+}
+.title-sub {
+  font-size: 15px; color: var(--gray);
+  font-family: 'DM Sans', sans-serif; font-weight: 400;
+  margin-bottom: 32px; line-height: 1.6;
+}
+.phase-preview {
+  display: grid; grid-template-columns: repeat(4,1fr); gap: 10px;
+  margin-bottom: 32px;
+}
+.phase-chip {
+  border-radius: 12px; padding: 10px 6px; font-size: 11px; font-weight: 600;
+  text-align: center; line-height: 1.3;
+}
+.phase-chip.p1 { background: var(--phase-pink);   color: var(--phase-pink-dk); }
+.phase-chip.p2 { background: var(--phase-blue);   color: var(--phase-blue-dk); }
+.phase-chip.p3 { background: var(--phase-green);  color: var(--phase-green-dk); }
+.phase-chip.p4 { background: var(--phase-yellow); color: var(--phase-yellow-dk); }
+.phase-chip .chip-emoji { font-size: 20px; display: block; margin-bottom: 4px; }
+
+.btn-primary {
+  display: block; width: 100%;
+  background: linear-gradient(135deg, var(--purple), var(--violet));
+  color: white; border: none; border-radius: 16px;
+  padding: 16px 32px; font-size: 16px; font-weight: 600;
+  font-family: 'DM Sans', sans-serif; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(91,45,142,0.35);
+  transition: var(--transition);
+  letter-spacing: 0.3px;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(91,45,142,0.45); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-secondary {
+  display: inline-block;
+  background: white; color: var(--violet); border: 2px solid var(--lavender);
+  border-radius: 12px; padding: 10px 24px; font-size: 14px; font-weight: 600;
+  font-family: 'DM Sans', sans-serif; cursor: pointer; transition: var(--transition);
+}
+.btn-secondary:hover { background: var(--pale-lav); border-color: var(--violet); }
+
+/* ── GAME HEADER ─────────────────────────────────────────── */
+.game-header {
+  background: white;
+  border-bottom: 1px solid rgba(217,198,240,0.5);
+  padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 12px rgba(91,45,142,0.08);
+}
+.header-left { display: flex; align-items: center; gap: 12px; }
+.header-logo { font-size: 22px; }
+.header-title { font-family: 'Lora', serif; font-size: 16px; font-weight: 600; color: var(--purple); }
+.header-subtitle { font-size: 11px; color: var(--gray); margin-top: 1px; }
+.xp-badge {
+  background: linear-gradient(135deg, var(--purple), var(--violet));
+  color: white; padding: 6px 14px; border-radius: 20px;
+  font-size: 13px; font-weight: 700; font-family: 'DM Mono', monospace;
+  letter-spacing: 0.5px;
+}
+.progress-bar-wrap {
+  flex: 1; max-width: 200px; margin: 0 20px;
+  height: 6px; background: var(--pale-lav); border-radius: 6px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%; border-radius: 6px;
+  background: linear-gradient(90deg, var(--violet), var(--rose));
+  transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ── LEVEL MAP ───────────────────────────────────────────── */
+#screen-map { padding: 24px; }
+.map-title {
+  text-align: center; margin-bottom: 32px;
+}
+.map-title h2 {
+  font-family: 'Lora', serif; font-size: 26px; color: var(--purple); font-weight: 700;
+}
+.map-title p { font-size: 14px; color: var(--gray); margin-top: 6px; }
+
+.rooms-grid {
+  display: grid; grid-template-columns: 1fr; gap: 14px;
+  max-width: 560px; margin: 0 auto 24px;
+}
+.room-card {
+  background: white; border-radius: 20px; padding: 20px 24px;
+  border: 2px solid transparent; cursor: pointer;
+  transition: var(--transition); box-shadow: var(--shadow-sm);
+  display: flex; align-items: center; gap: 18px;
+  position: relative; overflow: hidden;
+}
+.room-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 4px; border-radius: 4px 0 0 4px;
+  transition: width var(--transition);
+}
+.room-card:hover::before { width: 6px; }
+.room-card.p1::before { background: var(--phase-pink-dk); }
+.room-card.p2::before { background: var(--phase-blue-dk); }
+.room-card.p3::before { background: var(--phase-green-dk); }
+.room-card.p4::before { background: var(--phase-yellow-dk); }
+
+.room-card.locked { opacity: 0.5; cursor: not-allowed; }
+.room-card.locked:hover { transform: none; }
+.room-card.completed { border-color: rgba(46,125,50,0.3); }
+.room-card:not(.locked):not(.completed):hover {
+  transform: translateX(4px); box-shadow: var(--shadow-md);
+}
+
+.room-icon { font-size: 36px; flex-shrink: 0; width: 52px; text-align: center; }
+.room-info { flex: 1; }
+.room-phase-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.room-card.p1 .room-phase-label { color: var(--phase-pink-dk); }
+.room-card.p2 .room-phase-label { color: var(--phase-blue-dk); }
+.room-card.p3 .room-phase-label { color: var(--phase-green-dk); }
+.room-card.p4 .room-phase-label { color: var(--phase-yellow-dk); }
+
+.room-name { font-family: 'Lora', serif; font-size: 17px; font-weight: 600; color: var(--slate); }
+.room-days { font-size: 12px; color: var(--gray); margin-top: 2px; }
+.room-status { font-size: 20px; flex-shrink: 0; }
+
+.logbook-btn {
+  display: block; max-width: 560px; margin: 0 auto;
+  text-align: center;
+}
+
+/* ── LEVEL SCREEN ────────────────────────────────────────── */
+#screen-level { padding: 0; }
+.level-container { max-width: 680px; margin: 0 auto; padding: 24px; }
+
+.phase-banner {
+  border-radius: 20px; padding: 24px; margin-bottom: 24px;
+  text-align: center;
+}
+.phase-banner.p1 { background: linear-gradient(135deg, var(--phase-pink), #F8BBD9); }
+.phase-banner.p2 { background: linear-gradient(135deg, var(--phase-blue), #BBDEFB); }
+.phase-banner.p3 { background: linear-gradient(135deg, var(--phase-green), #C8E6C9); }
+.phase-banner.p4 { background: linear-gradient(135deg, var(--phase-yellow), #FFECB3); }
+
+.phase-banner-icon { font-size: 48px; margin-bottom: 8px; }
+.phase-banner-title {
+  font-family: 'Lora', serif; font-size: 22px; font-weight: 700;
+}
+.phase-banner.p1 .phase-banner-title { color: var(--phase-pink-dk); }
+.phase-banner.p2 .phase-banner-title { color: var(--phase-blue-dk); }
+.phase-banner.p3 .phase-banner-title { color: var(--phase-green-dk); }
+.phase-banner.p4 .phase-banner-title { color: var(--phase-yellow-dk); }
+.phase-banner-days { font-size: 13px; color: var(--gray); margin-top: 4px; }
+
+/* NPC dialogue */
+.npc-card {
+  background: white; border-radius: 20px; padding: 24px;
+  box-shadow: var(--shadow-sm); margin-bottom: 20px;
+  border: 1px solid rgba(217,198,240,0.4);
+  animation: slideUp 0.4s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.npc-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.npc-avatar {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--lavender), var(--pale-lav));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0;
+  border: 2px solid var(--lavender);
+}
+.npc-name { font-weight: 700; font-size: 14px; color: var(--purple); }
+.npc-role { font-size: 11px; color: var(--gray); margin-top: 1px; }
+.npc-bubble {
+  background: var(--pale-lav); border-radius: 16px; padding: 16px 18px;
+  font-size: 15px; line-height: 1.65; color: var(--slate);
+  border-left: 3px solid var(--violet);
+  font-family: 'Lora', serif; font-style: italic;
+}
+.npc-question {
+  background: white; border: 2px solid var(--lavender);
+  border-radius: 14px; padding: 14px 18px; margin-top: 14px;
+  font-size: 14px; font-weight: 600; color: var(--slate); line-height: 1.5;
+}
+.npc-question::before { content: '🩺 '; }
+
+/* Answer options */
+.options-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.option-btn {
+  background: white; border: 2px solid var(--lavender);
+  border-radius: 14px; padding: 14px 18px;
+  font-size: 14px; font-family: 'DM Sans', sans-serif; font-weight: 500;
+  color: var(--slate); cursor: pointer; text-align: left;
+  transition: var(--transition); display: flex; align-items: center; gap: 12px;
+}
+.option-btn:hover:not(:disabled) {
+  border-color: var(--violet); background: var(--pale-lav);
+  transform: translateX(4px);
+}
+.option-btn .option-letter {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--pale-lav); color: var(--violet);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; flex-shrink: 0;
+  transition: var(--transition);
+}
+.option-btn:hover:not(:disabled) .option-letter {
+  background: var(--violet); color: white;
+}
+.option-btn.correct {
+  border-color: #2E7D32; background: #E8F5E9;
+  animation: correctPop 0.4s cubic-bezier(0.22,1,0.36,1);
+}
+.option-btn.correct .option-letter { background: #2E7D32; color: white; }
+.option-btn.incorrect {
+  border-color: #C62828; background: #FFEBEE;
+  animation: shake 0.4s ease;
+}
+.option-btn.incorrect .option-letter { background: #C62828; color: white; }
+.option-btn:disabled { cursor: not-allowed; }
+
+@keyframes correctPop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+/* Feedback panel */
+.feedback-panel {
+  border-radius: 16px; padding: 18px 20px; margin-bottom: 20px;
+  display: none; animation: slideUp 0.35s cubic-bezier(0.22,1,0.36,1);
+}
+.feedback-panel.show { display: block; }
+.feedback-panel.correct-fb { background: #E8F5E9; border: 2px solid #A5D6A7; }
+.feedback-panel.incorrect-fb { background: #FFF8E1; border: 2px solid #FFE082; }
+.feedback-title {
+  font-weight: 700; font-size: 14px; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 8px;
+}
+.feedback-text { font-size: 13px; line-height: 1.6; color: var(--slate); }
+
+/* ── MINI-GAME: ANATOMICAL MAPPING ───────────────────────── */
+.minigame-container {
+  background: white; border-radius: 20px; padding: 24px;
+  box-shadow: var(--shadow-sm); margin-bottom: 20px;
+  border: 1px solid rgba(217,198,240,0.4);
+  animation: slideUp 0.4s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+.minigame-title {
+  font-family: 'Lora', serif; font-size: 18px; font-weight: 700;
+  color: var(--purple); margin-bottom: 6px;
+}
+.minigame-instruction { font-size: 13px; color: var(--gray); margin-bottom: 20px; line-height: 1.5; }
+
+.anatomy-layout { display: flex; gap: 20px; flex-wrap: wrap; }
+.anatomy-diagram {
+  flex: 1; min-width: 240px;
+  background: var(--pale-lav); border-radius: 16px; padding: 16px;
+  position: relative; min-height: 320px;
+}
+.anatomy-diagram svg { width: 100%; height: auto; }
+
+.drop-zones { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 180px; }
+.drop-zone {
+  border: 2px dashed var(--lavender); border-radius: 12px;
+  padding: 10px 14px; min-height: 46px; font-size: 13px; color: var(--gray);
+  display: flex; align-items: center; gap: 8px; transition: var(--transition);
+  background: white;
+}
+.drop-zone.drag-over { border-color: var(--violet); background: var(--pale-lav); }
+.drop-zone.filled { border-color: #81C784; background: #F1F8E9; color: var(--slate); font-weight: 600; }
+.drop-zone.wrong-fill { border-color: #EF9A9A; background: #FFEBEE; animation: shake 0.4s ease; }
+.drop-zone-label { font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--violet); }
+
+.drag-labels {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
+}
+.drag-label {
+  background: linear-gradient(135deg, var(--purple), var(--violet));
+  color: white; border-radius: 10px; padding: 8px 14px;
+  font-size: 13px; font-weight: 600; cursor: grab; user-select: none;
+  box-shadow: var(--shadow-sm); transition: var(--transition);
+  font-family: 'DM Mono', monospace;
+}
+.drag-label:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.drag-label:active { cursor: grabbing; transform: scale(0.97); }
+.drag-label.used { opacity: 0; pointer-events: none; }
+
+/* ── HORMONE SLIDER ──────────────────────────────────────── */
+.slider-container { margin-bottom: 20px; }
+.hormone-row {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
+}
+.hormone-name {
+  min-width: 110px; font-size: 13px; font-weight: 600; color: var(--slate);
+}
+.hormone-slider {
+  flex: 1; -webkit-appearance: none; appearance: none;
+  height: 8px; border-radius: 8px; outline: none; cursor: pointer;
+  transition: var(--transition);
+}
+.hormone-slider.estrogen {
+  background: linear-gradient(90deg, var(--phase-pink), var(--phase-pink-dk));
+}
+.hormone-slider.progesterone {
+  background: linear-gradient(90deg, var(--phase-yellow), var(--phase-yellow-dk));
+}
+.hormone-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+  background: white; border: 3px solid var(--violet);
+  box-shadow: 0 2px 8px rgba(91,45,142,0.3); cursor: pointer;
+  transition: var(--transition);
+}
+.hormone-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2); border-color: var(--rose);
+}
+.hormone-value {
+  min-width: 40px; text-align: right; font-family: 'DM Mono', monospace;
+  font-size: 13px; font-weight: 600; color: var(--violet);
+}
+
+.uterus-viz {
+  background: var(--pale-lav); border-radius: 16px; padding: 20px;
+  text-align: center; margin: 16px 0;
+}
+.uterus-viz-title { font-size: 12px; font-weight: 600; color: var(--violet); margin-bottom: 12px; letter-spacing: 1px; text-transform: uppercase; }
+.endometrium-visual {
+  position: relative; width: 160px; height: 160px; margin: 0 auto;
+}
+.endometrium-visual svg { width: 100%; height: 100%; }
+
+/* ── LOGBOOK ─────────────────────────────────────────────── */
+#screen-logbook { padding: 24px; }
+.logbook-container { max-width: 620px; margin: 0 auto; }
+.logbook-header {
+  background: white; border-radius: 20px; padding: 20px 24px;
+  margin-bottom: 20px; box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(217,198,240,0.4);
+}
+.logbook-header h2 {
+  font-family: 'Lora', serif; font-size: 22px; font-weight: 700;
+  color: var(--purple); margin-bottom: 4px;
+}
+.logbook-header p { font-size: 13px; color: var(--gray); }
+
+.logbook-entry {
+  background: white; border-radius: 16px; padding: 16px 20px;
+  margin-bottom: 12px; box-shadow: var(--shadow-sm);
+  border-left: 4px solid var(--lavender);
+  animation: slideUp 0.3s cubic-bezier(0.22,1,0.36,1);
+  border: 1px solid rgba(217,198,240,0.4);
+  border-left: 4px solid var(--violet);
+}
+.entry-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--violet); margin-bottom: 4px;
+}
+.entry-text { font-size: 13px; line-height: 1.65; color: var(--slate); }
+.entry-text strong { color: var(--purple); font-weight: 600; }
+
+/* ── QUIZ SCREEN ─────────────────────────────────────────── */
+#screen-quiz { padding: 24px; }
+.quiz-container { max-width: 660px; margin: 0 auto; }
+.quiz-header { text-align: center; margin-bottom: 28px; }
+.quiz-header h2 {
+  font-family: 'Lora', serif; font-size: 26px; font-weight: 700;
+  color: var(--purple); margin-bottom: 6px;
+}
+.quiz-progress {
+  display: flex; align-items: center; gap: 12px; justify-content: center; margin-bottom: 24px;
+}
+.quiz-dot {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--pale-lav); border: 2px solid var(--lavender);
+  transition: var(--transition);
+}
+.quiz-dot.active { background: var(--violet); border-color: var(--violet); transform: scale(1.3); }
+.quiz-dot.done { background: #2E7D32; border-color: #2E7D32; }
+.quiz-dot.wrong { background: #C62828; border-color: #C62828; }
+
+.quiz-card {
+  background: white; border-radius: 24px; padding: 28px;
+  box-shadow: var(--shadow-md); margin-bottom: 20px;
+  border: 1px solid rgba(217,198,240,0.4);
+  animation: slideUp 0.35s cubic-bezier(0.22,1,0.36,1);
+}
+.quiz-q-number {
+  font-size: 11px; font-weight: 700; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--rose); margin-bottom: 10px;
+}
+.quiz-q-text {
+  font-family: 'Lora', serif; font-size: 17px; font-weight: 600;
+  color: var(--slate); line-height: 1.55; margin-bottom: 22px;
+}
+
+/* ── CERTIFICATE SCREEN ──────────────────────────────────── */
+#screen-cert { padding: 40px 24px; align-items: center; justify-content: center; }
+.cert-card {
+  background: white; border-radius: 28px; padding: 48px;
+  max-width: 600px; width: 100%;
+  box-shadow: var(--shadow-lg);
+  border: 3px solid var(--lavender);
+  text-align: center;
+  animation: floatIn 0.8s cubic-bezier(0.22,1,0.36,1);
+  position: relative; overflow: hidden;
+}
+.cert-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(217,198,240,0.25) 0%, transparent 40%),
+    radial-gradient(circle at 90% 90%, rgba(252,228,236,0.2) 0%, transparent 40%);
+  pointer-events: none;
+}
+.cert-trophy { font-size: 80px; margin-bottom: 16px; animation: bounce 2s ease-in-out infinite; }
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.cert-title {
+  font-family: 'Lora', serif; font-size: 13px; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase; color: var(--violet); margin-bottom: 8px;
+}
+.cert-name-label {
+  font-family: 'Lora', serif; font-size: 28px; font-weight: 700;
+  color: var(--purple); margin-bottom: 4px;
+}
+.cert-subtitle { font-size: 14px; color: var(--gray); margin-bottom: 24px; }
+.cert-divider {
+  width: 80px; height: 3px; background: linear-gradient(90deg, var(--violet), var(--rose));
+  border-radius: 3px; margin: 0 auto 20px;
+}
+.cert-competencies {
+  background: var(--pale-lav); border-radius: 16px; padding: 16px 20px;
+  text-align: left; margin-bottom: 24px;
+}
+.cert-competencies h4 { font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--violet); margin-bottom: 10px; }
+.cert-competencies li { font-size: 13px; color: var(--slate); margin-bottom: 6px; margin-left: 16px; line-height: 1.5; }
+.cert-score {
+  font-family: 'DM Mono', monospace; font-size: 36px; font-weight: 600;
+  color: var(--purple); margin-bottom: 4px;
+}
+.cert-score-label { font-size: 12px; color: var(--gray); margin-bottom: 28px; }
+.cert-ncert { font-size: 11px; color: var(--gray); margin-top: 12px; line-height: 1.6; }
+
+/* ── UTILITY ─────────────────────────────────────────────── */
+.btn-back {
+  background: none; border: none; color: var(--violet);
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; gap: 6px; padding: 8px 0;
+  font-family: 'DM Sans', sans-serif; transition: var(--transition);
+}
+.btn-back:hover { color: var(--purple); transform: translateX(-3px); }
+
+.continue-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+.btn-continue {
+  background: linear-gradient(135deg, var(--purple), var(--violet));
+  color: white; border: none; border-radius: 12px;
+  padding: 13px 28px; font-size: 14px; font-weight: 600;
+  font-family: 'DM Sans', sans-serif; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(91,45,142,0.3); transition: var(--transition);
+}
+.btn-continue:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(91,45,142,0.4); }
+
+.hidden { display: none !important; }
+
+/* ── CYCLE DIAGRAM ───────────────────────────────────────── */
+.cycle-diagram-wrapper {
+  background: white; border-radius: 20px; padding: 20px;
+  margin-bottom: 20px; box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(217,198,240,0.4);
+  text-align: center;
+}
+.cycle-diagram-title { font-size: 12px; font-weight: 700; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--violet); margin-bottom: 12px; }
+
+@media (max-width: 520px) {
+  .title-card { padding: 36px 24px 32px; }
+  .anatomy-layout { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<div class="bg-pattern"></div>
+
+<!-- ══════════════ TITLE SCREEN ══════════════ -->
+<div id="screen-title" class="screen active">
+  <div class="title-card">
+    <div class="clinic-icon">🩺</div>
+    <div class="title-badge">Class 7 · NCERT Biology</div>
+    <h1 class="title-main">The Gynaecologist's Clinic</h1>
+    <p class="title-sub">A biological inquiry game about the menstrual cycle as a vital sign of health. Guide your way through four clinic rooms with a specialist mentor.</p>
+
+    <div class="phase-preview">
+      <div class="phase-chip p1"><span class="chip-emoji">🩸</span>Menstrual<br>Days 1–5</div>
+      <div class="phase-chip p2"><span class="chip-emoji">🌱</span>Follicular<br>Days 6–13</div>
+      <div class="phase-chip p3"><span class="chip-emoji">🥚</span>Ovulation<br>Day 14</div>
+      <div class="phase-chip p4"><span class="chip-emoji">🌙</span>Luteal<br>Days 15–28</div>
+    </div>
+    <button class="btn-primary" onclick="startGame()">Enter the Clinic →</button>
+  </div>
+</div>
+
+<!-- ══════════════ GAME HEADER ══════════════ -->
+<header class="game-header hidden" id="game-header">
+  <div class="header-left">
+    <span class="header-logo">🩺</span>
+    <div>
+      <div class="header-title">The Gynaecologist's Clinic</div>
+      <div class="header-subtitle" id="header-subtitle">Clinic Map</div>
+    </div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
+  </div>
+  <div class="xp-badge">⚡ <span id="xp-display">0</span> XP</div>
+</header>
+
+<!-- ══════════════ MAP SCREEN ══════════════ -->
+<div id="screen-map" class="screen">
+  <div class="map-title">
+    <h2>Choose Your Clinic Room</h2>
+    <p>Complete each room in sequence to unlock the next phase.</p>
+  </div>
+  <div class="rooms-grid">
+    <div class="room-card p1" id="room-card-0" onclick="enterLevel(0)">
+      <div class="room-icon">🩸</div>
+      <div class="room-info">
+        <div class="room-phase-label">Level 1</div>
+        <div class="room-name">Menstrual Phase</div>
+        <div class="room-days">Days 1–5 · Endometrium shedding</div>
+      </div>
+      <div class="room-status" id="room-status-0">▶</div>
+    </div>
+    <div class="room-card p2 locked" id="room-card-1" onclick="enterLevel(1)">
+      <div class="room-icon">🌱</div>
+      <div class="room-info">
+        <div class="room-phase-label">Level 2</div>
+        <div class="room-name">Follicular Phase</div>
+        <div class="room-days">Days 6–13 · FSH, Estrogen rising</div>
+      </div>
+      <div class="room-status" id="room-status-1">🔒</div>
+    </div>
+    <div class="room-card p3 locked" id="room-card-2" onclick="enterLevel(2)">
+      <div class="room-icon">🥚</div>
+      <div class="room-info">
+        <div class="room-phase-label">Level 3</div>
+        <div class="room-name">Ovulation Phase</div>
+        <div class="room-days">Day 14 · Egg release, LH surge</div>
+      </div>
+      <div class="room-status" id="room-status-2">🔒</div>
+    </div>
+    <div class="room-card p4 locked" id="room-card-3" onclick="enterLevel(3)">
+      <div class="room-icon">🌙</div>
+      <div class="room-info">
+        <div class="room-phase-label">Level 4</div>
+        <div class="room-name">Luteal Phase</div>
+        <div class="room-days">Days 15–28 · Progesterone, Corpus Luteum</div>
+      </div>
+      <div class="room-status" id="room-status-3">🔒</div>
+    </div>
+  </div>
+  <div class="logbook-btn">
+    <button class="btn-secondary" onclick="showLogbook()">📓 Open Clinical Logbook (<span id="logbook-count">0</span> entries)</button>
+  </div>
+</div>
+
+<!-- ══════════════ LEVEL SCREEN ══════════════ -->
+<div id="screen-level" class="screen">
+  <div class="level-container">
+    <button class="btn-back" onclick="showMap()">← Back to Clinic</button>
+
+    <!-- Phase Banner -->
+    <div id="phase-banner" class="phase-banner p1" style="margin-top:12px">
+      <div class="phase-banner-icon" id="phase-icon">🩸</div>
+      <div class="phase-banner-title" id="phase-title">Menstrual Phase</div>
+      <div class="phase-banner-days" id="phase-days">Days 1–5</div>
+    </div>
+
+    <!-- Step 1: NPC Inquiry -->
+    <div id="step-inquiry" class="npc-card">
+      <div class="npc-header">
+        <div class="npc-avatar">👩‍⚕️</div>
+        <div>
+          <div class="npc-name">Dr. Meera Sharma</div>
+          <div class="npc-role">Gynaecologist &amp; Mentor</div>
+        </div>
+      </div>
+      <div class="npc-bubble" id="npc-intro-text">Welcome to Room 1.</div>
+      <div class="npc-question" id="npc-question">Question appears here.</div>
+    </div>
+
+    <div class="options-grid" id="options-container"></div>
+
+    <div class="feedback-panel" id="feedback-panel">
+      <div class="feedback-title" id="feedback-title">✅ Correct!</div>
+      <div class="feedback-text" id="feedback-text"></div>
+    </div>
+
+    <!-- Step 2: Mini-game (Anatomical Mapping or Slider) -->
+    <div id="step-minigame" class="hidden">
+
+      <!-- Anatomical Mapping (levels 1 & 3) -->
+      <div id="minigame-anatomy" class="minigame-container hidden">
+        <div class="minigame-title">🗺️ Anatomical Mapping</div>
+        <div class="minigame-instruction">Drag each label to the correct drop zone to label the female reproductive system.</div>
+        <div class="anatomy-layout">
+          <div class="anatomy-diagram">
+            <!-- Simple clinical SVG diagram -->
+            <svg viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Uterus body -->
+              <path d="M75 80 Q70 60 80 50 Q100 35 120 50 Q130 60 125 80 L120 130 Q100 145 80 130 Z"
+                fill="#F8BBD9" stroke="#C2185B" stroke-width="2"/>
+              <!-- Cervix -->
+              <rect x="88" y="130" width="24" height="28" rx="6" fill="#F48FB1" stroke="#C2185B" stroke-width="1.5"/>
+              <!-- Vaginal canal indicator -->
+              <line x1="100" y1="158" x2="100" y2="178" stroke="#C2185B" stroke-width="1.5" stroke-dasharray="4,3"/>
+              <!-- Left Fallopian Tube -->
+              <path d="M75 75 Q55 65 40 55 Q28 48 20 58" stroke="#7B3FB5" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              <!-- Right Fallopian Tube -->
+              <path d="M125 75 Q145 65 160 55 Q172 48 180 58" stroke="#7B3FB5" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              <!-- Left Ovary -->
+              <ellipse cx="16" cy="62" rx="12" ry="9" fill="#BBDEFB" stroke="#1565C0" stroke-width="1.5"/>
+              <!-- Right Ovary -->
+              <ellipse cx="184" cy="62" rx="12" ry="9" fill="#BBDEFB" stroke="#1565C0" stroke-width="1.5"/>
+              <!-- Endometrium lining (inner) -->
+              <path d="M83 82 Q82 68 88 60 Q100 50 112 60 Q118 68 117 82 L113 122 Q100 133 87 122 Z"
+                fill="#FCE4EC" stroke="#E91E63" stroke-width="1" stroke-dasharray="3,2"/>
+              <!-- Labels -->
+              <text x="16" y="85" font-size="7" fill="#1565C0" text-anchor="middle" font-family="DM Sans">A</text>
+              <text x="184" y="85" font-size="7" fill="#1565C0" text-anchor="middle" font-family="DM Sans">B</text>
+              <text x="100" y="105" font-size="7" fill="#C2185B" text-anchor="middle" font-family="DM Sans">C</text>
+              <text x="100" y="148" font-size="7" fill="#7B3FB5" text-anchor="middle" font-family="DM Sans">D</text>
+              <text x="100" y="176" font-size="7" fill="#555" text-anchor="middle" font-family="DM Sans">E</text>
+              <!-- Tube labels -->
+              <text x="45" y="45" font-size="6.5" fill="#7B3FB5" text-anchor="middle" font-family="DM Sans">←Tube</text>
+              <text x="155" y="45" font-size="6.5" fill="#7B3FB5" text-anchor="middle" font-family="DM Sans">Tube→</text>
+            </svg>
+          </div>
+          <div>
+            <div class="drop-zones" id="drop-zones-container"></div>
+          </div>
+        </div>
+        <div class="drag-labels" id="drag-labels-container"></div>
+        <div class="feedback-panel" id="anatomy-feedback" style="margin-top:14px"></div>
+      </div>
+
+      <!-- Hormone Slider (levels 2 & 4) -->
+      <div id="minigame-slider" class="minigame-container hidden">
+        <div class="minigame-title">⚗️ Hormone Balancing Slider</div>
+        <div class="minigame-instruction" id="slider-instruction">Adjust the hormone levels to see how they affect the endometrium in real time. Then answer the pop quiz.</div>
+
+        <div class="slider-container">
+          <div class="hormone-row">
+            <div class="hormone-name">🩷 Estrogen</div>
+            <input type="range" class="hormone-slider estrogen" id="estrogen-slider" min="0" max="100" value="20" oninput="updateSliders()">
+            <div class="hormone-value" id="estrogen-val">20%</div>
+          </div>
+          <div class="hormone-row" id="progesterone-row">
+            <div class="hormone-name">💛 Progesterone</div>
+            <input type="range" class="hormone-slider progesterone" id="progesterone-slider" min="0" max="100" value="10" oninput="updateSliders()">
+            <div class="hormone-value" id="progesterone-val">10%</div>
+          </div>
+        </div>
+
+        <div class="uterus-viz">
+          <div class="uterus-viz-title">Endometrium Thickness</div>
+          <div class="endometrium-visual">
+            <svg id="uterus-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+              <!-- Outer uterus -->
+              <path d="M40 55 Q35 35 55 22 Q80 10 105 22 Q125 35 120 55 L115 110 Q80 130 45 110 Z" fill="#FCE4EC" stroke="#E91E63" stroke-width="2"/>
+              <!-- Endometrium dynamic layer -->
+              <path id="endo-layer" d="M55 58 Q52 42 62 32 Q80 22 98 32 Q108 42 105 58 L101 103 Q80 118 59 103 Z" fill="#F48FB1" stroke="#C2185B" stroke-width="1.5" opacity="0.5"/>
+              <!-- Label -->
+              <text x="80" y="75" text-anchor="middle" font-size="9" fill="#880E4F" font-family="DM Sans" font-weight="600">Endometrium</text>
+            </svg>
+          </div>
+          <div id="endo-status" style="font-size:13px;color:var(--violet);font-weight:600;margin-top:8px">Thin (low hormones)</div>
+        </div>
+
+        <!-- Slider pop quiz -->
+        <div id="slider-quiz" class="hidden">
+          <div class="quiz-q-number">⚗️ HORMONE POP QUIZ</div>
+          <div class="quiz-q-text" id="slider-quiz-q"></div>
+          <div class="options-grid" id="slider-options"></div>
+          <div class="feedback-panel" id="slider-feedback"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Continue button -->
+    <div class="continue-row hidden" id="continue-row">
+      <button class="btn-continue" id="continue-btn" onclick="continueLevel()">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ LOGBOOK SCREEN ══════════════ -->
+<div id="screen-logbook" class="screen">
+  <div class="logbook-container">
+    <button class="btn-back" onclick="showMap()">← Back to Clinic</button>
+    <div class="logbook-header" style="margin-top:12px">
+      <h2>📓 Clinical Logbook</h2>
+      <p>Key facts recorded from your conversations with Dr. Sharma</p>
+    </div>
+    <div id="logbook-entries"></div>
+  </div>
+</div>
+
+<!-- ══════════════ QUIZ SCREEN ══════════════ -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-container">
+    <button class="btn-back" onclick="showMap()">← Back to Clinic</button>
+    <div class="quiz-header" style="margin-top:12px">
+      <h2>🏥 Clinical Review Quiz</h2>
+      <p style="color:var(--gray);font-size:14px;margin-top:6px">10 questions · Pass 7/10 to earn your certificate</p>
+    </div>
+    <div class="quiz-progress" id="quiz-progress"></div>
+    <div id="quiz-card-wrap"></div>
+  </div>
+</div>
+
+<!-- ══════════════ CERTIFICATE SCREEN ══════════════ -->
+<div id="screen-cert" class="screen">
+  <div class="cert-card">
+    <div class="cert-trophy">🏆</div>
+    <div class="cert-title">Menstrual Health Literacy Certificate</div>
+    <div class="cert-name-label">Class 7 Biologist</div>
+    <div class="cert-subtitle">has successfully completed</div>
+    <div class="cert-divider"></div>
+    <p style="font-family:'Lora',serif;font-size:18px;font-weight:600;color:var(--purple);margin-bottom:20px">The Gynaecologist's Clinic<br><span style="font-size:14px;font-weight:400;color:var(--gray)">Menstrual Cycle Biological Inquiry Game</span></p>
+    <div class="cert-competencies">
+      <h4>Competencies Demonstrated</h4>
+      <ul>
+        <li>Identified and sequenced the four phases of the menstrual cycle</li>
+        <li>Described the roles of Estrogen, Progesterone, FSH, and LH</li>
+        <li>Explained the function of the Endometrium</li>
+        <li>Correctly labelled the female reproductive system anatomy</li>
+        <li>Applied menstrual hygiene knowledge including TSS prevention</li>
+      </ul>
+    </div>
+    <div class="cert-score" id="cert-score">—</div>
+    <div class="cert-score-label">Final Score</div>
+    <div class="cert-ncert">Curriculum Alignment: NCERT Class 7 Science<br>Adolescence: A Stage of Growth and Change</div>
+    <button class="btn-primary" style="margin-top:28px" onclick="restartGame()">🔄 Play Again</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  GAME DATA
+// ════════════════════════════════════════════════════════
+const LEVELS = [
+  {
+    id: 0, phaseClass: "p1", icon: "🩸",
+    title: "Menstrual Phase", days: "Days 1–5",
+    npcIntro: "Welcome to Room 1 of the clinic. During the menstrual phase, your body is resetting for a new cycle. Let's understand exactly what is happening inside the uterus right now.",
+    question: "When an egg is not fertilised, which layer of the uterus is shed through the vagina?",
+    options: ["Myometrium", "Endometrium", "Perimetrium", "Fallopian lining"],
+    correct: 1,
+    feedback: {
+      correct: "✅ Exactly right! The Endometrium — the inner mucosal lining of the uterus — is shed because no fertilised egg has implanted. This shedding appears as menstrual blood (blood + tissue) flowing out through the vagina over 3–7 days. Both Estrogen and Progesterone are at their lowest right now.",
+      incorrect: "💡 The correct answer is the Endometrium — the innermost lining layer of the uterus. The Myometrium is the muscular outer wall. The Endometrium thickens each cycle and is shed when no fertilisation occurs."
+    },
+    minigame: "anatomy",
+    logbookEntry: { label: "Level 1 — Menstrual Phase", text: "The <strong>Endometrium</strong> is the inner lining of the uterus, shed during menstruation. Menstrual bleeding lasts 3–7 days. Estrogen and Progesterone are at their lowest. Average cycle: <strong>21–45 days</strong> for adolescents. Change sanitary products every <strong>4–8 hours</strong> to prevent TSS." }
+  },
+  {
+    id: 1, phaseClass: "p2", icon: "🌱",
+    title: "Follicular Phase", days: "Days 6–13",
+    npcIntro: "Welcome to Room 2. The body has finished menstruation and is now preparing a new egg. A key hormone is signalling the uterine lining to rebuild. Can you identify it?",
+    question: "Which hormone is responsible for signalling the uterine lining to thicken and prepare for a potential pregnancy?",
+    options: ["Progesterone", "FSH", "Estrogen", "LH"],
+    correct: 2,
+    feedback: {
+      correct: "✅ Correct! Estrogen — produced by the developing follicle — signals the Endometrium to thicken and repair after menstruation. FSH from the Pituitary Gland triggers follicle maturation, which causes Estrogen to rise. As Estrogen peaks near Day 13, it triggers an LH surge.",
+      incorrect: "💡 The answer is Estrogen. While FSH initiates follicle development, it is Estrogen (produced by the maturing follicle) that directly signals the endometrial lining to thicken. Progesterone comes later in the Luteal Phase."
+    },
+    minigame: "slider",
+    sliderFocus: "estrogen",
+    sliderInstruction: "Drag the Estrogen slider up to Days 6–13 levels (around 70%). Watch how the endometrium thickens in real time.",
+    sliderQuiz: {
+      question: "As Estrogen rises during the Follicular Phase, what happens to the Endometrium?",
+      options: ["It thins and sheds", "It thickens and rebuilds", "It stays unchanged", "It produces FSH"],
+      correct: 1,
+      feedback: "✅ Correct! Rising Estrogen signals the Endometrium to grow thicker — preparing the uterus in case a fertilised egg arrives. This is the repair phase after menstruation."
+    },
+    logbookEntry: { label: "Level 2 — Follicular Phase", text: "<strong>FSH</strong> (Follicle-Stimulating Hormone) from the Pituitary Gland stimulates follicle maturation. The maturing follicle secretes <strong>Estrogen</strong>, which signals the Endometrium to thicken. FSH rises → Estrogen rises → Endometrium thickens." }
+  },
+  {
+    id: 2, phaseClass: "p3", icon: "🥚",
+    title: "Ovulation Phase", days: "Day 14",
+    npcIntro: "Welcome to Room 3 — the most fertile moment of the cycle. An LH surge from the Pituitary Gland is about to trigger a remarkable event. Let's pinpoint exactly when this happens.",
+    question: "On which day of a standard 28-day cycle does the ovary typically release a mature egg cell?",
+    options: ["Day 1", "Day 7", "Day 14", "Day 21"],
+    correct: 2,
+    feedback: {
+      correct: "✅ Perfect! Ovulation occurs around Day 14. An LH (Luteinising Hormone) surge causes the dominant follicle to rupture and release a mature egg (ovum) into the Fallopian tube. The egg can be fertilised within 12–24 hours. After release, the ruptured follicle becomes the Corpus Luteum.",
+      incorrect: "💡 The answer is Day 14. This is when the LH surge triggers the dominant follicle to release the mature egg (ovum) into the Fallopian tube. It is the most fertile point of the 28-day cycle."
+    },
+    minigame: "anatomy",
+    logbookEntry: { label: "Level 3 — Ovulation Phase", text: "<strong>Ovulation</strong> occurs on Day 14. An <strong>LH surge</strong> from the Pituitary Gland causes the dominant follicle to rupture and release the egg into the Fallopian tube. The egg lives 12–24 hours. The ruptured follicle transforms into the <strong>Corpus Luteum</strong>." }
+  },
+  {
+    id: 3, phaseClass: "p4", icon: "🌙",
+    title: "Luteal Phase", days: "Days 15–28",
+    npcIntro: "Welcome to Room 4 — the final phase of the cycle. The Corpus Luteum is producing Progesterone to maintain the lining. But what happens when the egg is not fertilised?",
+    question: "If the egg is not fertilised in the Fallopian tube, what happens to the thickened uterine lining next?",
+    options: ["It stays thick permanently", "It releases more Progesterone", "It sheds — menstruation begins", "It becomes the Corpus Luteum"],
+    correct: 2,
+    feedback: {
+      correct: "✅ Exactly! Without fertilisation, the Corpus Luteum degenerates (around Day 24–26). Progesterone drops, the Endometrium can no longer be maintained, and it sheds — starting the next cycle (Level 1). The biological cycle resets completely.",
+      incorrect: "💡 The correct answer: the lining sheds (menstruation begins). Without fertilisation, the Corpus Luteum degenerates, Progesterone falls, and the Endometrium is shed as menstrual blood — completing the cycle and starting the next one."
+    },
+    minigame: "slider",
+    sliderFocus: "progesterone",
+    sliderInstruction: "Drag Progesterone UP to Day 15–24 levels, then DOWN to Day 28 — watch the endometrium maintain and then shed.",
+    sliderQuiz: {
+      question: "Which hormone does the Corpus Luteum produce to maintain the endometrial lining?",
+      options: ["Estrogen", "FSH", "LH", "Progesterone"],
+      correct: 3,
+      feedback: "✅ Correct! The Corpus Luteum produces Progesterone after ovulation. Progesterone keeps the Endometrium thick and ready. When Progesterone drops (no fertilisation), menstruation begins."
+    },
+    logbookEntry: { label: "Level 4 — Luteal Phase", text: "The <strong>Corpus Luteum</strong> forms from the ruptured follicle and secretes <strong>Progesterone</strong>. Progesterone maintains the Endometrium. If no fertilisation: Corpus Luteum degenerates → Progesterone drops → Endometrium sheds → new cycle begins." }
+  }
+];
+
+const ANATOMY_LABELS = [
+  { id: "ovaries",   text: "Ovaries",       hint: "A & B — egg-producing glands" },
+  { id: "uterus",    text: "Uterus",        hint: "C — hollow muscular organ" },
+  { id: "cervix",    text: "Cervix",        hint: "D — narrow lower uterus" },
+  { id: "fallopian", text: "Fallopian Tubes",hint: "← Tubes → connecting ovaries to uterus" },
+  { id: "endo",      text: "Endometrium",   hint: "Inner lining inside the uterus" },
+];
+const ANATOMY_ZONES = [
+  { id: "ovaries",   label: "A & B",  correct: "ovaries" },
+  { id: "uterus",    label: "C",      correct: "uterus" },
+  { id: "cervix",    label: "D",      correct: "cervix" },
+  { id: "fallopian", label: "← Tubes →", correct: "fallopian" },
+  { id: "endo",      label: "Inner lining", correct: "endo" },
+];
+
+const QUIZ_QUESTIONS = [
+  { q: "Which layer of the uterus is shed during menstruation?", opts: ["Myometrium","Perimetrium","Endometrium","Cervix"], correct: 2 },
+  { q: "What is the medical term for the first-ever occurrence of menstruation?", opts: ["Menopause","Menarche","Ovulation","Puberty"], correct: 1 },
+  { q: "Which gland produces FSH and LH to regulate the menstrual cycle?", opts: ["Thyroid Gland","Adrenal Gland","Pituitary Gland","Corpus Luteum"], correct: 2 },
+  { q: "Which hormone signals the endometrium to thicken during the Follicular Phase?", opts: ["Progesterone","LH","FSH","Estrogen"], correct: 3 },
+  { q: "On which approximate day of a 28-day cycle does ovulation typically occur?", opts: ["Day 5","Day 10","Day 14","Day 21"], correct: 2 },
+  { q: "What structure forms from the ruptured follicle after ovulation?", opts: ["Endometrium","Follicle","Corpus Luteum","Cervix"], correct: 2 },
+  { q: "Which hormone does the Corpus Luteum secrete to maintain the uterine lining?", opts: ["Estrogen","FSH","LH","Progesterone"], correct: 3 },
+  { q: "Why is it medically important to change sanitary products every 4–8 hours?", opts: ["It reduces flow","To prevent Toxic Shock Syndrome (TSS)","It is more comfortable","School rules require it"], correct: 1 },
+  { q: "What happens to Progesterone levels if the egg is NOT fertilised?", opts: ["Progesterone rises sharply","Progesterone stays high","Progesterone drops, triggering menstruation","Progesterone converts to Estrogen"], correct: 2 },
+  { q: "What is the normal range for menstrual cycle length in adolescents?", opts: ["Only exactly 28 days","20–25 days","21–45 days","30–60 days"], correct: 2 },
+];
+
+// ════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════
+let state = {
+  xp: 0,
+  levelsCompleted: [],
+  logbookEntries: [],
+  currentLevel: null,
+  levelStep: "inquiry",    // "inquiry" | "minigame" | "done"
+  inquiryAnswered: false,
+  anatomyCorrect: 0,
+  sliderQuizAnswered: false,
+  quizIndex: 0,
+  quizAnswers: [],
+  quizScore: 0,
+};
+
+// ════════════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const isTitle = id === 'screen-title';
+  document.getElementById('game-header').classList.toggle('hidden', isTitle);
+}
+
+function startGame() {
+  showScreen('screen-map');
+  updateHeader("Clinic Map");
+}
+
+function showMap() {
+  showScreen('screen-map');
+  updateHeader("Clinic Map");
+  updateMapUI();
+}
+
+function showLogbook() {
+  showScreen('screen-logbook');
+  updateHeader("Clinical Logbook");
+  renderLogbook();
+}
+
+function updateHeader(subtitle) {
+  document.getElementById('header-subtitle').textContent = subtitle;
+  document.getElementById('xp-display').textContent = state.xp;
+  const prog = ((state.levelsCompleted.length / 4) * 100);
+  document.getElementById('progress-bar').style.width = prog + '%';
+  document.getElementById('logbook-count').textContent = state.logbookEntries.length;
+}
+
+// ════════════════════════════════════════════════════════
+//  MAP UI
+// ════════════════════════════════════════════════════════
+function updateMapUI() {
+  LEVELS.forEach((lvl, i) => {
+    const card = document.getElementById('room-card-' + i);
+    const status = document.getElementById('room-status-' + i);
+    const isCompleted = state.levelsCompleted.includes(i);
+    const isUnlocked = i === 0 || state.levelsCompleted.includes(i - 1);
+
+    card.classList.remove('locked', 'completed');
+    if (isCompleted) { card.classList.add('completed'); status.textContent = '✅'; }
+    else if (!isUnlocked) { card.classList.add('locked'); status.textContent = '🔒'; }
+    else { status.textContent = '▶'; }
+  });
+
+  // Show quiz button if all 4 done
+  const existingQuizBtn = document.getElementById('quiz-launch-btn');
+  if (state.levelsCompleted.length === 4 && !existingQuizBtn) {
+    const grid = document.querySelector('.rooms-grid');
+    const btn = document.createElement('div');
+    btn.id = 'quiz-launch-btn';
+    btn.innerHTML = `<button class="btn-primary" onclick="startQuiz()" style="max-width:560px;margin:0 auto;display:block">🏥 Take the Clinical Review Quiz →</button>`;
+    grid.after(btn);
+  }
+  updateHeader("Clinic Map");
+}
+
+// ════════════════════════════════════════════════════════
+//  ENTER LEVEL
+// ════════════════════════════════════════════════════════
+function enterLevel(idx) {
+  const isUnlocked = idx === 0 || state.levelsCompleted.includes(idx - 1);
+  if (!isUnlocked) return;
+
+  state.currentLevel = idx;
+  state.levelStep = "inquiry";
+  state.inquiryAnswered = false;
+  state.anatomyCorrect = 0;
+  state.sliderQuizAnswered = false;
+
+  const lvl = LEVELS[idx];
+  showScreen('screen-level');
+  updateHeader(lvl.title);
+
+  // Phase banner
+  const banner = document.getElementById('phase-banner');
+  banner.className = 'phase-banner ' + lvl.phaseClass;
+  document.getElementById('phase-icon').textContent = lvl.icon;
+  document.getElementById('phase-title').textContent = lvl.title;
+  document.getElementById('phase-days').textContent = lvl.days;
+
+  // NPC
+  document.getElementById('npc-intro-text').textContent = lvl.npcIntro;
+  document.getElementById('npc-question').textContent = lvl.question;
+
+  // Options
+  renderOptions(lvl, 'options-container', (isCorrect, idx2) => {
+    handleInquiryAnswer(isCorrect, lvl);
+  });
+
+  // Reset panels
+  document.getElementById('feedback-panel').className = 'feedback-panel';
+  document.getElementById('feedback-panel').classList.remove('show');
+  document.getElementById('step-minigame').classList.add('hidden');
+  document.getElementById('continue-row').classList.add('hidden');
+  document.getElementById('step-inquiry').style.display = '';
+}
+
+function renderOptions(lvl, containerId, onAnswer) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  lvl.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${String.fromCharCode(65+i)}</span>${opt}`;
+    btn.onclick = () => {
+      if (btn.disabled) return;
+      container.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+      const isCorrect = i === lvl.correct;
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) container.querySelectorAll('.option-btn')[lvl.correct].classList.add('correct');
+      onAnswer(isCorrect, i);
+    };
+    container.appendChild(btn);
+  });
+}
+
+function handleInquiryAnswer(isCorrect, lvl) {
+  state.inquiryAnswered = true;
+  const panel = document.getElementById('feedback-panel');
+  const title = document.getElementById('feedback-title');
+  const text = document.getElementById('feedback-text');
+
+  if (isCorrect) {
+    state.xp += 10;
+    panel.className = 'feedback-panel correct-fb show';
+    title.textContent = '✅ Correct! +10 XP';
+    text.textContent = lvl.feedback.correct;
+  } else {
+    panel.className = 'feedback-panel incorrect-fb show';
+    title.textContent = "💡 Not quite — here's the explanation:";
+    text.textContent = lvl.feedback.incorrect;
+  }
+
+  document.getElementById('xp-display').textContent = state.xp;
+
+  // Add logbook entry
+  if (!state.logbookEntries.find(e => e.label === lvl.logbookEntry.label)) {
+    state.logbookEntries.push(lvl.logbookEntry);
+    document.getElementById('logbook-count').textContent = state.logbookEntries.length;
+  }
+
+  // Show mini-game after short delay
+  setTimeout(() => {
+    showMinigame(lvl);
+  }, 900);
+}
+
+// ════════════════════════════════════════════════════════
+//  MINI-GAMES
+// ════════════════════════════════════════════════════════
+function showMinigame(lvl) {
+  document.getElementById('step-minigame').classList.remove('hidden');
+  document.getElementById('minigame-anatomy').classList.add('hidden');
+  document.getElementById('minigame-slider').classList.add('hidden');
+
+  if (lvl.minigame === 'anatomy') {
+    setupAnatomy(lvl);
+  } else {
+    setupSlider(lvl);
+  }
+}
+
+// ── ANATOMY MAPPING ──────────────────────────────────────
+let dragItem = null;
+
+function setupAnatomy(lvl) {
+  const wrap = document.getElementById('minigame-anatomy');
+  wrap.classList.remove('hidden');
+  state.anatomyCorrect = 0;
+
+  // Drop zones
+  const dzContainer = document.getElementById('drop-zones-container');
+  dzContainer.innerHTML = '';
+  ANATOMY_ZONES.forEach(zone => {
+    const dz = document.createElement('div');
+    dz.className = 'drop-zone';
+    dz.dataset.zoneId = zone.id;
+    dz.innerHTML = `<span class="drop-zone-label">${zone.label}</span><span class="dz-text" style="color:var(--gray)">Drop label here</span>`;
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+    dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); handleDrop(dz, zone); });
+    // Touch support
+    dz.addEventListener('touchend', () => handleTouchDrop(dz, zone));
+    dzContainer.appendChild(dz);
+  });
+
+  // Drag labels (shuffled)
+  const labelContainer = document.getElementById('drag-labels-container');
+  labelContainer.innerHTML = '';
+  const shuffled = [...ANATOMY_LABELS].sort(() => Math.random() - 0.5);
+  shuffled.forEach(lbl => {
+    const el = document.createElement('div');
+    el.className = 'drag-label';
+    el.id = 'lbl-' + lbl.id;
+    el.textContent = lbl.text;
+    el.draggable = true;
+    el.dataset.labelId = lbl.id;
+    el.addEventListener('dragstart', () => { dragItem = lbl.id; el.style.opacity = '0.5'; });
+    el.addEventListener('dragend', () => { el.style.opacity = ''; });
+    el.addEventListener('touchstart', () => { dragItem = lbl.id; });
+    labelContainer.appendChild(el);
+  });
+
+  document.getElementById('anatomy-feedback').classList.remove('show');
+}
+
+function handleDrop(dz, zone) {
+  if (!dragItem) return;
+  const fb = document.getElementById('anatomy-feedback');
+
+  if (dragItem === zone.correct) {
+    const lbl = ANATOMY_LABELS.find(l => l.id === dragItem);
+    dz.innerHTML = `<span class="drop-zone-label">${zone.label}</span><strong>${lbl.text}</strong> ✅`;
+    dz.classList.add('filled');
+    document.getElementById('lbl-' + dragItem).classList.add('used');
+    state.anatomyCorrect++;
+    state.xp += 5;
+    document.getElementById('xp-display').textContent = state.xp;
+
+    if (state.anatomyCorrect === ANATOMY_ZONES.length) {
+      fb.className = 'feedback-panel correct-fb show';
+      fb.innerHTML = '<div class="feedback-title">🎉 All labels placed correctly! +25 XP bonus!</div>';
+      state.xp += 25 - 5 * ANATOMY_ZONES.length; // net to 25 total
+      document.getElementById('xp-display').textContent = state.xp;
+      setTimeout(() => showContinueBtn(), 600);
+    }
+  } else {
+    dz.classList.add('wrong-fill');
+    setTimeout(() => dz.classList.remove('wrong-fill'), 600);
+    fb.className = 'feedback-panel incorrect-fb show';
+    fb.innerHTML = `<div class="feedback-title">💡 Not quite!</div><div class="feedback-text">Try another zone. Hint: <em>${ANATOMY_LABELS.find(l=>l.id===dragItem).hint}</em></div>`;
+  }
+  dragItem = null;
+}
+
+function handleTouchDrop(dz, zone) { handleDrop(dz, zone); }
+
+// ── HORMONE SLIDER ────────────────────────────────────────
+function setupSlider(lvl) {
+  const wrap = document.getElementById('minigame-slider');
+  wrap.classList.remove('hidden');
+  document.getElementById('slider-instruction').textContent = lvl.sliderInstruction;
+  document.getElementById('slider-quiz').classList.add('hidden');
+  document.getElementById('slider-feedback').classList.remove('show');
+
+  const progRow = document.getElementById('progesterone-row');
+  if (lvl.sliderFocus === 'estrogen') {
+    progRow.style.opacity = '0.4';
+    document.getElementById('progesterone-slider').disabled = true;
+  } else {
+    progRow.style.opacity = '1';
+    document.getElementById('progesterone-slider').disabled = false;
+  }
+
+  document.getElementById('estrogen-slider').value = 20;
+  document.getElementById('progesterone-slider').value = 10;
+  updateSliders();
+
+  // Show slider quiz after interaction
+  let interacted = false;
+  const onInteract = () => {
+    if (!interacted) {
+      interacted = true;
+      setTimeout(() => showSliderQuiz(lvl), 1200);
+    }
+  };
+  document.getElementById('estrogen-slider').addEventListener('input', onInteract, { once: true });
+  document.getElementById('progesterone-slider').addEventListener('input', onInteract, { once: true });
+}
+
+function updateSliders() {
+  const eVal = parseInt(document.getElementById('estrogen-slider').value);
+  const pVal = parseInt(document.getElementById('progesterone-slider').value);
+  document.getElementById('estrogen-val').textContent = eVal + '%';
+  document.getElementById('progesterone-val').textContent = pVal + '%';
+
+  // Update uterus visualisation
+  const combined = (eVal * 0.6 + pVal * 0.4) / 100;
+  const minR = 28, maxR = 58;
+  const r = minR + (maxR - minR) * combined;
+  const opacity = 0.3 + 0.7 * combined;
+
+  // Rebuild endometrium path based on r
+  const cx = 80, cy = 80;
+  const path = `M${cx-r*0.7} ${cy-r*0.4} Q${cx-r*0.8} ${cy-r*0.9} ${cx} ${cy-r} Q${cx+r*0.8} ${cy-r*0.9} ${cx+r*0.7} ${cy-r*0.4} L${cx+r*0.65} ${cy+r*0.55} Q${cx} ${cy+r} ${cx-r*0.65} ${cy+r*0.55} Z`;
+  document.getElementById('endo-layer').setAttribute('d', path);
+  document.getElementById('endo-layer').setAttribute('opacity', opacity);
+
+  // Colour shift
+  const r_ = Math.round(244 - combined * 60);
+  const g_ = Math.round(143 - combined * 50);
+  const b_ = Math.round(177 - combined * 80);
+  document.getElementById('endo-layer').setAttribute('fill', `rgb(${r_},${g_},${b_})`);
+
+  // Status text
+  let status = '';
+  if (combined < 0.2) status = '🔴 Very thin — low hormones (menstrual phase)';
+  else if (combined < 0.45) status = '🟡 Building up — hormones rising';
+  else if (combined < 0.7) status = '🟢 Thickening — preparing for potential pregnancy';
+  else status = '💜 Thick and maintained — high Progesterone';
+  document.getElementById('endo-status').textContent = status;
+}
+
+function showSliderQuiz(lvl) {
+  const quiz = document.getElementById('slider-quiz');
+  quiz.classList.remove('hidden');
+  document.getElementById('slider-quiz-q').textContent = lvl.sliderQuiz.question;
+
+  const container = document.getElementById('slider-options');
+  container.innerHTML = '';
+  const fb = document.getElementById('slider-feedback');
+
+  lvl.sliderQuiz.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${String.fromCharCode(65+i)}</span>${opt}`;
+    btn.onclick = () => {
+      if (btn.disabled || state.sliderQuizAnswered) return;
+      state.sliderQuizAnswered = true;
+      container.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+      const isCorrect = i === lvl.sliderQuiz.correct;
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) container.querySelectorAll('.option-btn')[lvl.sliderQuiz.correct].classList.add('correct');
+      if (isCorrect) { state.xp += 10; document.getElementById('xp-display').textContent = state.xp; }
+      fb.className = `feedback-panel ${isCorrect?'correct-fb':'incorrect-fb'} show`;
+      fb.innerHTML = `<div class="feedback-title">${isCorrect?'✅ Correct! +10 XP':'💡 Review:'}</div><div class="feedback-text">${lvl.sliderQuiz.feedback}</div>`;
+      setTimeout(() => showContinueBtn(), 700);
+    };
+    container.appendChild(btn);
+  });
+}
+
+function showContinueBtn() {
+  document.getElementById('continue-row').classList.remove('hidden');
+}
+
+function continueLevel() {
+  const idx = state.currentLevel;
+  if (!state.levelsCompleted.includes(idx)) {
+    state.levelsCompleted.push(idx);
+  }
+  showMap();
+}
+
+// ════════════════════════════════════════════════════════
+//  LOGBOOK
+// ════════════════════════════════════════════════════════
+function renderLogbook() {
+  const container = document.getElementById('logbook-entries');
+  if (state.logbookEntries.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--gray);font-size:14px">📓 Complete clinic rooms to add entries here.</div>';
+    return;
+  }
+
+  // Static entries always shown
+  const staticEntries = [
+    { label: "General — Cycle Facts", text: "Average cycle length: <strong>21–45 days</strong> for adolescents. Menstrual bleeding: <strong>3–7 days</strong>. The four phases in sequence: Menstrual → Follicular → Ovulation → Luteal." },
+    { label: "Hygiene — Medical Fact", text: "Change sanitary products every <strong>4–8 hours</strong>. Prolonged use creates conditions for bacterial toxins, risking <strong>Toxic Shock Syndrome (TSS)</strong>. This is a medical necessity, not a preference. Wash hands before and after changing products." },
+  ];
+
+  const all = [...staticEntries, ...state.logbookEntries];
+  container.innerHTML = all.map(e => `
+    <div class="logbook-entry">
+      <div class="entry-label">${e.label}</div>
+      <div class="entry-text">${e.text}</div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  CLINICAL REVIEW QUIZ
+// ════════════════════════════════════════════════════════
+function startQuiz() {
+  state.quizIndex = 0;
+  state.quizAnswers = [];
+  state.quizScore = 0;
+  showScreen('screen-quiz');
+  updateHeader("Clinical Review Quiz");
+  renderQuizQuestion();
+  renderQuizProgress();
+}
+
+function renderQuizProgress() {
+  const container = document.getElementById('quiz-progress');
+  container.innerHTML = '';
+  QUIZ_QUESTIONS.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'quiz-dot';
+    dot.id = 'qdot-' + i;
+    if (i === state.quizIndex) dot.classList.add('active');
+    else if (state.quizAnswers[i] !== undefined) {
+      dot.classList.add(state.quizAnswers[i] ? 'done' : 'wrong');
+    }
+    container.appendChild(dot);
+  });
+}
+
+function renderQuizQuestion() {
+  const q = QUIZ_QUESTIONS[state.quizIndex];
+  const wrap = document.getElementById('quiz-card-wrap');
+  wrap.innerHTML = `
+    <div class="quiz-card">
+      <div class="quiz-q-number">QUESTION ${state.quizIndex + 1} OF ${QUIZ_QUESTIONS.length}</div>
+      <div class="quiz-q-text">${q.q}</div>
+      <div class="options-grid" id="quiz-options"></div>
+      <div class="feedback-panel" id="quiz-feedback"></div>
+    </div>
+  `;
+
+  const container = document.getElementById('quiz-options');
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${String.fromCharCode(65+i)}</span>${opt}`;
+    btn.onclick = () => {
+      container.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+      const isCorrect = i === q.correct;
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      if (!isCorrect) container.querySelectorAll('.option-btn')[q.correct].classList.add('correct');
+      state.quizAnswers[state.quizIndex] = isCorrect;
+      if (isCorrect) state.quizScore++;
+
+      const fb = document.getElementById('quiz-feedback');
+      fb.className = `feedback-panel ${isCorrect?'correct-fb':'incorrect-fb'} show`;
+      fb.innerHTML = `<div class="feedback-title">${isCorrect ? '✅ Correct!' : '❌ Incorrect'}</div><div class="feedback-text">The correct answer is: <strong>${q.opts[q.correct]}</strong></div>`;
+
+      renderQuizProgress();
+
+      setTimeout(() => {
+        state.quizIndex++;
+        if (state.quizIndex >= QUIZ_QUESTIONS.length) {
+          finishQuiz();
+        } else {
+          renderQuizQuestion();
+          renderQuizProgress();
+        }
+      }, 1400);
+    };
+    container.appendChild(btn);
+  });
+}
+
+function finishQuiz() {
+  const score = state.quizScore;
+  const passed = score >= 7;
+  state.xp += score * 10;
+  showScreen('screen-cert');
+  updateHeader("Certificate");
+  document.getElementById('cert-score').textContent = `${score}/10 · ${score*10} XP`;
+  if (!passed) {
+    document.querySelector('.cert-trophy').textContent = score >= 5 ? '🌟' : '📚';
+    document.querySelector('.cert-name-label').textContent = score >= 5 ? 'Good Effort!' : 'Keep Studying!';
+    document.querySelector('.cert-subtitle').textContent = score >= 5
+      ? `You scored ${score}/10. You need 7/10 to earn the certificate. Try again!`
+      : `You scored ${score}/10. Review the clinic rooms and try again.`;
+  }
+}
+
+function restartGame() {
+  state = { xp:0, levelsCompleted:[], logbookEntries:[], currentLevel:null,
+    levelStep:"inquiry", inquiryAnswered:false, anatomyCorrect:0,
+    sliderQuizAnswered:false, quizIndex:0, quizAnswers:[], quizScore:0 };
+  const qBtn = document.getElementById('quiz-launch-btn');
+  if (qBtn) qBtn.remove();
+  showScreen('screen-title');
+  document.getElementById('game-header').classList.add('hidden');
+}
+</script>
+</body>
+</html>
